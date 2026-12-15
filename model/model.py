@@ -1,3 +1,5 @@
+import copy
+
 import networkx as nx
 
 from database.DAO import DAO
@@ -50,4 +52,33 @@ class Model:
         :return: una tupla (cammino, costo), dove cammino è una lista di Gene.
                  Se non si può percorrere alcun arco, ([gene_sorgente], 0).
         """
-        # TODO
+
+        self._percorso_massimo = []
+        self._peso_massimo = 0
+
+        parziale = [gene_sorgente]
+        self.ricorsione(parziale, soglia)
+
+        return self._percorso_massimo, self._peso_massimo
+
+    def ricorsione(self, parziale, soglia):
+        peso_attuale = self.calcola_peso_percorso(parziale)
+
+        if peso_attuale > self._peso_massimo:
+            self._peso_massimo = peso_attuale
+            self._percorso_massimo = copy.deepcopy(parziale)
+
+        for vicino in self._grafo.neighbors(parziale[-1]):
+            peso_arco = self._grafo[parziale[-1]][vicino]["correlazione"]
+            if vicino not in parziale and peso_arco > soglia:
+                parziale.append(vicino)
+                self.ricorsione(parziale, soglia)
+                parziale.pop()
+
+    def calcola_peso_percorso(self, percorso):
+        peso_totale = 0
+        for i in range(len(percorso) - 1):
+            origine = percorso[i]
+            destinazione = percorso[i + 1]
+            peso_totale += self._grafo[origine][destinazione]["correlazione"]
+        return peso_totale
